@@ -7,5 +7,6 @@ pub mod hobs;
 pub mod misc;
 pub mod ovmf_log;
 pub mod pager;
+pub mod proto;
 pub mod qemu;
 pub mod raw;
