@@ -22,13 +22,28 @@ use uefi::CString16;
 
 #[cfg(target_arch = "x86_64")]
 use virtfw_efi_apps::misc;
+use virtfw_efi_apps::proto::vmlaunchupdate::VMLaunchUpdate;
 use virtfw_libhw::fwcfg::vmfwupdate::{FirmwareLoader, VmFwUpdateStatus};
 use virtfw_libhw::fwcfg::FwCfg;
 
 #[cfg(target_arch = "x86_64")]
 use virtfw_libhw::fwcfg::x86::FwCfgX86;
 
-fn vmfwupdate(fwcfg: &dyn FwCfg, igvm: &[u8]) {
+// launch via uefi protocol
+pub fn vmfwupdate_uefi(igvm: &[u8]) -> uefi::Result<()> {
+    let handle = boot::get_handle_for_protocol::<VMLaunchUpdate>()?;
+    let proto = boot::open_protocol_exclusive::<VMLaunchUpdate>(handle)?;
+    println!("open protocol: ok");
+
+    proto.load_igvm(igvm, true)?;
+    println!("load igvm: ok -> try launch now");
+
+    proto.launch();
+    Ok(())
+}
+
+// launch via direct fwcfg access
+fn vmfwupdate_fwcfg(fwcfg: &dyn FwCfg, igvm: &[u8]) {
     let Some(mut loader) = FirmwareLoader::new(fwcfg) else {
         println!("vmfwupdate: not supported");
         return;
@@ -46,6 +61,16 @@ fn vmfwupdate(fwcfg: &dyn FwCfg, igvm: &[u8]) {
         println!("vmfwupdate: launch igvm (via reset)");
         runtime::reset(runtime::ResetType::COLD, Status::SUCCESS, None);
     }
+}
+
+fn vmfwupdate(fwcfg: &dyn FwCfg, igvm: &[u8]) {
+    println!("--- trying uefi protocol ---");
+    if let Err(e) = vmfwupdate_uefi(igvm) {
+        println!("ERROR: {e}");
+    }
+
+    println!("--- trying fw_cfg ---");
+    vmfwupdate_fwcfg(fwcfg, igvm);
 }
 
 fn loadfile(filename: &str) -> Option<Vec<u8>> {
