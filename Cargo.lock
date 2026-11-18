@@ -1303,7 +1303,7 @@ dependencies = [
 
 [[package]]
 name = "virtfw-efi-tools"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "authenticode",
  "clap",
@@ -1339,7 +1339,7 @@ dependencies = [
 
 [[package]]
 name = "virtfw-igvm-tools"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "authenticode",
  "bitfield-struct",
@@ -1357,7 +1357,7 @@ dependencies = [
 
 [[package]]
 name = "virtfw-libefi"
-version = "0.7.1"
+version = "0.7.2"
 dependencies = [
  "bitfield-struct",
  "byteorder",
@@ -1407,7 +1407,7 @@ dependencies = [
 
 [[package]]
 name = "virtfw-varstore"
-version = "0.6.6"
+version = "0.6.7"
 dependencies = [
  "clap",
  "clap_mangen",
