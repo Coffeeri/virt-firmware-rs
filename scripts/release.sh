@@ -41,4 +41,4 @@ echo "# tagging release ..."
 (set -x; git push gitlab "$tag")			|| exit 1
 
 echo "# watching ci build ..."
-(set -x; sleep 10; gitlab-ci)
+(set -x; sleep 10; gitlab-ci -r)
