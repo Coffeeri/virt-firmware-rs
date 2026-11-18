@@ -137,6 +137,11 @@ impl EfiVar {
         Self::new_with_vec(id, attr, data)
     }
 
+    pub fn new_from_u32(id: EfiVarId, attr: EfiVarAttr, value: u32) -> Self {
+        let data = value.as_bytes().to_vec();
+        Self::new_with_vec(id, attr, data)
+    }
+
     pub fn attr(&self) -> EfiVarAttr {
         self.attr
     }
