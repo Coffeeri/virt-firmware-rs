@@ -42,7 +42,6 @@ const META_BIOS_MAJOR: u8 = 26;
 const META_BIOS_MINOR: u8 = 11;
 const META_BIOS_DATE: &str = "11/18/2026";
 const META_BIOS_NAME: &str = "mefisto/efiloader";
-const META_CRATE_VER: &str = env!("CARGO_PKG_VERSION");
 
 const SMBIOS_GUID: Guid = guid!(
     0xeb9d2d31,
