@@ -183,6 +183,11 @@ impl EfiVarStore {
         self.set_unchecked(var);
     }
 
+    pub(crate) fn set_unchecked_u32(&mut self, id: EfiVarId, attr: EfiVarAttr, value: u32) {
+        let var = EfiVar::new_from_u32(id, attr, value);
+        self.set_unchecked(var);
+    }
+
     pub(crate) fn delete_unchecked(&mut self, new: EfiVar) {
         let nv = new.attr().non_volatile();
         self.variables
