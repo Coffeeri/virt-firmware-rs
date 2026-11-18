@@ -323,7 +323,7 @@ fn efi_acpi_alloc(efi: &EfiContext, size: usize) -> Option<&'static mut [u8]> {
 fn main() {
     sercon_init(log::LevelFilter::Info);
     println!("");
-    println!("This is {META_BIOS_NAME}, v{META_CRATE_VER}");
+    println!("This is {META_BIOS_NAME} v{META_BIOS_MAJOR}.{META_BIOS_MINOR}");
     println!("");
 
     exception_init();
