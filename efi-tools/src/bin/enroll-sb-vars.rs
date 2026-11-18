@@ -3,7 +3,7 @@ use clap::Parser;
 use der::Decode;
 use dialoguer::theme::ColorfulTheme;
 use dialoguer::Select;
-use log::{debug, error, info};
+use log::{debug, error, info, warn};
 use object::read::pe;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
@@ -47,7 +47,8 @@ fn check_virtualization(cfg: &Args) -> Result<(), Box<dyn std::error::Error>> {
     if virt == "kvm" {
         return Ok(());
     }
-    if cfg.bypass_check_vm {
+    if cfg.skip_check_vm {
+        warn!("skipping virtual machine check");
         return Ok(());
     }
     Err("supporting only virtual machines".into())

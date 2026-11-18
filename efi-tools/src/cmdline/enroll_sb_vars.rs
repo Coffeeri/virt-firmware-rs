@@ -41,7 +41,7 @@ pub struct Args {
     pub dry_run: bool,
 
     #[arg(long, hide = true)]
-    pub bypass_check_vm: bool,
+    pub skip_check_vm: bool,
 
     /// select 'PK' enroll mode
     #[arg(long, value_name = "MODE",
