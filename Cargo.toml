@@ -14,7 +14,7 @@ members = [
 
 [workspace.package]
 license = "MIT"
-license-file = "LICENSE"
+#license-file = "LICENSE"
 repository = "https://gitlab.com/kraxel/virt-firmware-rs"
 authors = [ "Gerd Hoffmann <kraxel@redhat.com>" ]
 edition = "2021"
