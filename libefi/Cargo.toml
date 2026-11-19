@@ -14,7 +14,7 @@ edition.workspace = true
 std = [
     "zerocopy/std", "byteorder/std", "log/std", "der/std",
     "x509-cert/pem", "dep:sha2",
-    "dep:chrono", "dep:clap", "dep:libc"
+    "dep:chrono", "dep:clap", "dep:libc", "dep:byteorder",
 ]
 udev = [ "std", "dep:udev" ]
 sbdata = []
@@ -25,7 +25,7 @@ eficmsopenssl = [ "eficms", "std", "dep:openssl" ]
 
 [dependencies]
 bitfield-struct.workspace = true
-byteorder.workspace = true
+byteorder = { workspace = true, optional = true }
 log.workspace = true
 uguid.workspace = true
 zerocopy.workspace = true
