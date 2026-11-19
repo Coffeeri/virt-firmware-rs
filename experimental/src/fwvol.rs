@@ -295,10 +295,7 @@ impl FirmwareItem for FirmwareVolumeHeader {
     }
 
     fn is_valid(&self) -> bool {
-        if self.signature != Self::SIGNATURE {
-            return false;
-        }
-        true
+        self.signature == Self::SIGNATURE
     }
 }
 

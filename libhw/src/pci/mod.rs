@@ -353,10 +353,7 @@ pub trait PciHost {
     }
 
     fn is_device(&self, dev: &PciDevice) -> bool {
-        if self.header_type(dev).value() != 0 {
-            return false;
-        }
-        true
+        self.header_type(dev).value() == 0
     }
 
     fn read_bar(&self, addr: &PciDevAddr, nr: u8) -> u32 {
