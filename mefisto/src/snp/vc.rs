@@ -167,16 +167,16 @@ fn handle_ioio(regs: &mut StackFrame) {
 fn mmio_read(addr: u64, size: u64) -> u64 {
     let mut ghcb = GHCB.lock();
     ghcb.reset();
-    ghcb.set_scratch(0);
+    ghcb.set_scratch_u64(0);
     ghcb.set_exit(0x8000_0001, addr, size);
     ghcb.vmmcall();
-    ghcb.get_scratch()
+    ghcb.get_scratch_u64()
 }
 
 fn mmio_write(addr: u64, data: u64, size: u64) {
     let mut ghcb = GHCB.lock();
     ghcb.reset();
-    ghcb.set_scratch(data);
+    ghcb.set_scratch_u64(data);
     ghcb.set_exit(0x8000_0002, addr, size);
     ghcb.vmmcall();
 }

@@ -227,13 +227,13 @@ impl GHCB {
         self.exit_info2 = info2;
     }
 
-    pub fn set_scratch(&mut self, value: u64) {
+    pub fn set_scratch_u64(&mut self, value: u64) {
         self.set_bitmap(offset_of!(Self, scratch));
         self.scratch = self.gpa() + offset_of!(Self, shared_buffer) as u64;
         self.shared_buffer[..8].copy_from_slice(&value.to_le_bytes());
     }
 
-    pub fn get_scratch(&self) -> u64 {
+    pub fn get_scratch_u64(&self) -> u64 {
         u64::from_le_bytes(self.shared_buffer[..8].try_into().unwrap())
     }
 }
