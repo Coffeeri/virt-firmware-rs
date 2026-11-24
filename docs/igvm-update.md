@@ -57,7 +57,7 @@ add kernel to igvm file
 
 * `--arch <ARCH>` — select efi architecture for 'dbx'
 
-  Possible values: `aa64`, `x64`
+  Possible values: `aa64`, `x64`, `riscv64`
 
 * `--inspect` — inspect updated igvm
 * `-o`, `--output <FILE>` — output igvm image
