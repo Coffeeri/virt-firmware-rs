@@ -114,29 +114,34 @@ fn main() -> ExitCode {
         }
         let igvm = igvm_res.unwrap();
 
-        if cfg.inspect {
-            println!("IGVM image");
-            inspect_igvm(&igvm);
-        }
-
-        if let Some(outfile) = cfg.output {
-            let mut blob = Vec::new();
-            let res = igvm.serialize(&mut blob);
-            if let Err(e) = res {
-                error!("serialize igvm: {e}");
-                return ExitCode::from(1);
-            }
-
-            info!("writing {}", outfile);
-            let res = fs::write(&outfile, blob);
-            if let Err(e) = res {
-                error!("write {}: {}", outfile, e);
-                return ExitCode::from(1);
-            }
-        } else {
-            info!("igvm ok");
-        }
+        return finish(&cfg, igvm);
     }
 
     ExitCode::from(0)
+}
+
+fn finish(cfg: &Args, igvm: igvm::IgvmFile) -> ExitCode {
+    if cfg.inspect {
+        println!("IGVM image");
+        inspect_igvm(&igvm);
+    }
+
+    if let Some(outfile) = &cfg.output {
+        let mut blob = Vec::new();
+        let res = igvm.serialize(&mut blob);
+        if let Err(e) = res {
+            error!("serialize igvm: {e}");
+            return ExitCode::from(1);
+        }
+
+        info!("writing {}", outfile);
+        let res = fs::write(outfile, blob);
+        if let Err(e) = res {
+            error!("write {}: {}", outfile, e);
+            return ExitCode::from(1);
+        }
+    } else {
+        info!("igvm ok");
+    }
+    ExitCode::SUCCESS
 }
