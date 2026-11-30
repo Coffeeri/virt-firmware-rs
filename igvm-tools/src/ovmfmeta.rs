@@ -2,8 +2,8 @@ use log::debug;
 use std::fmt;
 use std::mem::size_of;
 use uguid::{guid, Guid};
-use zerocopy::byteorder::little_endian::U16;
-use zerocopy::{FromBytes, Unalign};
+use zerocopy::byteorder::little_endian::{U16, U32, U64};
+use zerocopy::{FromBytes, Immutable, KnownLayout, Unalign};
 
 pub const OVMF_META_LIST: Guid = guid!("96b582de-1fb2-45f7-baea-a366c55a082d");
 pub const OVMF_META_SEV_RESET: Guid = guid!("00f771de-1a7e-4fcb-890e-68c77e2fb44e");
@@ -37,15 +37,32 @@ struct OvmfMetaSevIgvmEntry {
     kind: u32,
 }
 
-#[repr(C, packed)]
-#[derive(Debug, FromBytes)]
-struct OvmfMetaTdxEntry {
-    file_base: u32,
-    file_size: u32,
-    mem_base: u64,
-    mem_size: u64,
-    kind: u32,
-    flags: u32,
+#[repr(C)]
+#[derive(Debug, FromBytes, Immutable, KnownLayout)]
+pub(crate) struct OvmfMetaTdxEntry {
+    pub file_base: U32,
+    pub file_size: U32,
+    pub mem_base: U64,
+    pub mem_size: U64,
+    pub kind: U32,
+    pub flags: U32,
+}
+
+fn tdx_entries(descriptor: &[u8]) -> Result<&[OvmfMetaTdxEntry], &'static str> {
+    let (head, _) =
+        OvmfMetaListHead::read_from_prefix(descriptor).map_err(|_| "truncated TDVF descriptor")?;
+    if head.magic.to_ne_bytes() != *b"TDVF" || u32::from_le(head.version) != 1 {
+        return Err("invalid TDVF signature or version");
+    }
+    let length = u32::from_le(head.length) as usize;
+    let entries = descriptor
+        .get(size_of::<OvmfMetaListHead>()..length)
+        .and_then(|bytes| <[OvmfMetaTdxEntry]>::ref_from_bytes(bytes).ok())
+        .ok_or("invalid TDVF descriptor length")?;
+    if entries.len() != u32::from_le(head.entries) as usize {
+        return Err("invalid TDVF section count");
+    }
+    Ok(entries)
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -128,13 +145,13 @@ impl OvmfRegion {
 
     fn new_tdx(entry: &OvmfMetaTdxEntry) -> OvmfRegion {
         OvmfRegion {
-            memory: (entry.mem_base as usize, entry.mem_size as usize),
-            file: if entry.file_size != 0 {
-                Some((entry.file_base, entry.file_size))
+            memory: (entry.mem_base.get() as usize, entry.mem_size.get() as usize),
+            file: if entry.file_size.get() != 0 {
+                Some((entry.file_base.get(), entry.file_size.get()))
             } else {
                 None
             },
-            etype: OvmfRegionType::new_tdx(entry.kind),
+            etype: OvmfRegionType::new_tdx(entry.kind.get()),
         }
     }
 }
@@ -213,18 +230,14 @@ impl OvmfMeta<'_> {
             }
             OVMF_META_TDX_LIST => {
                 let (listbase, _) = u32::read_from_prefix(blk).ok()?;
+                let listbase = u32::from_le(listbase);
                 let start = self.firmware.len().checked_sub(listbase as usize)?;
                 debug!("  tdx addr 0x{listbase:x} -> 0x{start:x}");
                 let tdx = self.firmware.get(start..)?;
-                let (head, mut items) = OvmfMetaListHead::read_from_prefix(tdx).ok()?;
-                debug!("    {head:?}");
-                for _ in 0..head.entries {
-                    let (e, r) = OvmfMetaTdxEntry::read_from_prefix(items).ok()?;
-                    if e.mem_size != 0 {
-                        let region = OvmfRegion::new_tdx(&e);
-                        self.regions.push(region);
+                for e in tdx_entries(tdx).ok()? {
+                    if e.mem_size.get() != 0 {
+                        self.regions.push(OvmfRegion::new_tdx(e));
                     }
-                    items = r;
                 }
             }
             OVMF_META_IGVM_PARAM => {
