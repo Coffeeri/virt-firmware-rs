@@ -1,5 +1,5 @@
 //!
-//! wrap classic native firmware image as igvm
+//! Wrap a firmware image as IGVM.
 //!
 use clap::Parser;
 use log::{error, info};
@@ -34,11 +34,25 @@ fn main() -> ExitCode {
         }
         let firmware = firmware_res.unwrap();
 
-        let ovmfmeta = OvmfMeta::new(&firmware);
+        let ovmfmeta = if cfg.meta || !cfg.tdx {
+            OvmfMeta::new(&firmware)
+        } else {
+            None
+        };
         if cfg.meta {
             if let Some(m) = ovmfmeta.as_ref() {
                 m.print();
             }
+        }
+
+        if cfg.tdx {
+            return match virtfw_igvm_tools::tdx::wrap_tdx(&firmware) {
+                Ok(igvm) => finish(&cfg, igvm),
+                Err(e) => {
+                    error!("wrap TDVF: {e}");
+                    ExitCode::FAILURE
+                }
+            };
         }
 
         // vars

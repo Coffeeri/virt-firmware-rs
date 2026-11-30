@@ -8,7 +8,7 @@ This document contains the help content for the `igvm-wrap` command-line program
 
 ## `igvm-wrap`
 
-wrap classic native firmware image as igvm
+wrap a firmware image as IGVM
 
 **Usage:** `igvm-wrap [OPTIONS]`
 
@@ -18,6 +18,7 @@ wrap classic native firmware image as igvm
 * `--no-native` — disable native platform
 * `--snp` — enable sev-snp platform
 * `--no-snp` — disable sev-snp platform (default)
+* `--tdx` — wrap a TDVF image for Intel TDX only (OVMF or Oak stage0)
 * `--params` — generate parameters (default)
 * `--no-params` — do not generate parameters
 * `--real16` — boot firmware in real mode (default)

@@ -2,7 +2,7 @@ use clap::{Parser, ValueHint};
 
 #[derive(Parser, Debug)]
 #[command(version, author, name = "igvm-wrap",
-          about = "wrap classic native firmware image as igvm",
+          about = "wrap a firmware image as IGVM",
           long_about = None)]
 pub struct Args {
     /// enable native platform (default)
@@ -24,6 +24,11 @@ pub struct Args {
     /// disable sev-snp platform (default)
     #[arg(long, help_heading = "IGVM build options", conflicts_with = "snp")]
     pub no_snp: bool,
+
+    /// wrap a TDVF image for Intel TDX only (OVMF or Oak stage0)
+    #[arg(long, help_heading = "IGVM build options", requires = "input",
+          conflicts_with_all = ["native", "snp", "flat32", "real16", "vars", "params", "no_params"])]
+    pub tdx: bool,
 
     /// generate parameters (default)
     #[arg(
