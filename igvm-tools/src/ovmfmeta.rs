@@ -195,6 +195,46 @@ impl OvmfMeta<'_> {
         Some((Guid::from_bytes(meta.guid), blk, other))
     }
 
+    /// Returns the sections and the first file byte a VMM needs mapped to
+    /// rediscover the descriptor.
+    pub(crate) fn tdx_sections(
+        firmware: &[u8],
+    ) -> Result<(&[OvmfMetaTdxEntry], usize), &'static str> {
+        let end = firmware
+            .len()
+            .checked_sub(0x20)
+            .ok_or("missing TDVF footer")?;
+        if let Some((OVMF_META_LIST, mut blocks, prefix)) = Self::meta_blk(&firmware[..end]) {
+            let mut offset = None;
+            while !blocks.is_empty() {
+                let (guid, bytes, rest) =
+                    Self::meta_blk(blocks).ok_or("invalid firmware GUID table")?;
+                if guid == OVMF_META_TDX_LIST {
+                    let distance =
+                        u32::from_le_bytes(bytes.try_into().map_err(|_| "invalid TDVF offset")?);
+                    let start = firmware
+                        .len()
+                        .checked_sub(distance as usize)
+                        .ok_or("invalid TDVF offset")?;
+                    if offset.replace(start).is_some() {
+                        return Err("duplicate TDVF metadata offset");
+                    }
+                }
+                blocks = rest;
+            }
+            let start = offset.ok_or("missing TDVF metadata GUID")?;
+            return Ok((tdx_entries(&firmware[start..])?, start.min(prefix.len())));
+        }
+        // Intel TDVF Design Guide §11.1 uses an absolute file offset at end - 0x20.
+        let offset = u32::from_le_bytes(firmware[end..end + 4].try_into().unwrap());
+        let descriptor = firmware
+            .get(offset as usize..)
+            .ok_or("invalid TDVF offset")?;
+        // Nothing marks which bytes the VMM still reads without a GUID table.
+        // Require the whole image to keep its address.
+        Ok((tdx_entries(descriptor)?, 0))
+    }
+
     fn parse_blk(&mut self, guid: Guid, blk: &[u8]) -> Option<()> {
         debug!("item: guid {}, size {}", guid, blk.len());
         match guid {
@@ -272,12 +312,21 @@ impl OvmfMeta<'_> {
 
         let s = firmware.len().checked_sub(0x20)?;
         let f = firmware.get(..s)?;
-        let (g, mut m1, _) = Self::meta_blk(f)?;
-
-        if g == OVMF_META_LIST {
-            while let Some((g, b, m2)) = Self::meta_blk(m1) {
-                ovmfmeta.parse_blk(g, b);
-                m1 = m2;
+        match Self::meta_blk(f) {
+            Some((OVMF_META_LIST, mut blocks, _)) => {
+                while let Some((guid, bytes, rest)) = Self::meta_blk(blocks) {
+                    ovmfmeta.parse_blk(guid, bytes);
+                    blocks = rest;
+                }
+            }
+            footer => {
+                if let Ok((entries, _)) = Self::tdx_sections(firmware) {
+                    ovmfmeta
+                        .regions
+                        .extend(entries.iter().map(OvmfRegion::new_tdx));
+                } else if footer.is_none() {
+                    return None;
+                }
             }
         }
 
